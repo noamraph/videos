@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import os
-import sys
 import shlex
+import sys
 import time
+from datetime import timedelta
 from pathlib import Path
 from shutil import rmtree
-from typing import NamedTuple, List, Dict, Any, Tuple
-from datetime import timedelta
-# noinspection PyUnresolvedReferences
-from importlib import reload
-import json
+from typing import Any, NamedTuple
 
 import googleapiclient.discovery
-from googleapiclient.errors import HttpError
 from google.oauth2 import service_account
+from googleapiclient.errors import HttpError
 from isodate import parse_duration
 
 PLAYLISTS = shlex.split("""
@@ -76,6 +74,9 @@ UUpQB577lHFyWTyvrS73Ldlg
 # Veritasium
 UUHnyfMqiRRG1u-2MsSQLbXA
 
+# InGenius by Veritasium
+UU1UmujXTizWokDHojdEOdow
+
 # 3blue1brown
 UUYO_jab_esuFRV4b17AJtAw
 
@@ -111,7 +112,7 @@ KEY_JSON = MYDIR / 'youtube-upload-333607-c87f504d1fcd.json'
 BUILD_DIR = MYDIR / 'build'
 
 if KEY_JSON.exists():
-    key_data = json.load(open(KEY_JSON))
+    key_data = json.loads(KEY_JSON.read_text())
 else:
     key_data = json.loads(os.environ['KEY_JSON'])
 credentials = service_account.Credentials.from_service_account_info(key_data)
@@ -119,7 +120,7 @@ youtube = googleapiclient.discovery.build(
     "youtube", "v3", credentials=credentials)
 
 
-StrDict = Dict[str, Any]
+StrDict = dict[str, Any]
 
 
 def execute(query: Any) -> StrDict:
@@ -139,7 +140,7 @@ def execute(query: Any) -> StrDict:
 
 
 
-def download_playlists_metadata() -> List[StrDict]:
+def download_playlists_metadata() -> list[StrDict]:
     items = []
     page_token = None
     while True:
@@ -157,7 +158,7 @@ def download_playlists_metadata() -> List[StrDict]:
     return items
 
 
-def download_playlist_items(playlist_id) -> List[StrDict]:
+def download_playlist_items(playlist_id) -> list[StrDict]:
     items = []
     page_token = None
     while True:
@@ -188,10 +189,10 @@ def download_playlist_items(playlist_id) -> List[StrDict]:
     return items1
 
 
-def download_durations(video_ids: List[str]) -> Dict[str, timedelta]:
+def download_durations(video_ids: list[str]) -> dict[str, timedelta | None]:
     chunk_size = 50
     chunks = [video_ids[i:i + chunk_size] for i in range(0, len(video_ids), chunk_size)]
-    durations: Dict[str, timedelta] = {}
+    durations: dict[str, timedelta | None] = {}
     for chunk in chunks:
         r = execute(youtube.videos().list(part='contentDetails', id=','.join(chunk)))
         for video_id, item in zip(chunk, r['items']):
@@ -211,9 +212,9 @@ def format_duration(td: timedelta) -> str:
         return f'{m}:{s:02}'
 
 
-def get_main_page(items: List[StrDict]):
+def get_main_page(items: list[StrDict]):
     title = 'רשימות השמעה'
-    item_datas: List[ItemData] = []
+    item_datas: list[ItemData] = []
     for item in items:
         snippet = item['snippet']
         thumbnail = snippet['thumbnails']['medium']
@@ -227,9 +228,9 @@ def get_main_page(items: List[StrDict]):
     return get_list_page(title, item_datas)
 
 
-def get_playlist_page(metadata: StrDict, items: List[StrDict]):
+def get_playlist_page(metadata: StrDict, items: list[StrDict]):
     title = metadata['snippet']['title']
-    item_datas: List[ItemData] = []
+    item_datas: list[ItemData] = []
     for item in items:
         snippet = item['snippet']
         thumbnail = snippet['thumbnails']['medium']
@@ -257,7 +258,7 @@ class ItemData(NamedTuple):
     text: str
 
 
-def get_list_page(title: str, items: List[ItemData]) -> str:
+def get_list_page(title: str, items: list[ItemData]) -> str:
     s = (
         '<!DOCTYPE html>\n'
         '<html lang="en">\n'
@@ -297,7 +298,7 @@ def get_list_page(title: str, items: List[ItemData]) -> str:
     return s
 
 
-def download() -> Tuple[List[StrDict], List[List[StrDict]]]:
+def download() -> tuple[list[StrDict], list[list[StrDict]]]:
     playlists = download_playlists_metadata()
     playlist_items = []
     for playlist_id in PLAYLISTS:
@@ -305,7 +306,7 @@ def download() -> Tuple[List[StrDict], List[List[StrDict]]]:
     return playlists, playlist_items
 
 
-def write_html(playlists: List[StrDict], playlist_items: List[List[StrDict]]) -> None:
+def write_html(playlists: list[StrDict], playlist_items: list[list[StrDict]]) -> None:
     if BUILD_DIR.exists():
         rmtree(BUILD_DIR)
     BUILD_DIR.mkdir()
@@ -324,7 +325,7 @@ def reimp() -> None:
     from inspect import currentframe
 
     cmd = "from importlib import reload; import allowed_videos; reload(allowed_videos); from allowed_videos import *"
-    exec(cmd, currentframe().f_back.f_globals, currentframe().f_back.f_locals)
+    exec(cmd, currentframe().f_back.f_globals, currentframe().f_back.f_locals)  # ty: ignore[missing-union-attribute]  # noqa: S102
 
 
 def main() -> None:
