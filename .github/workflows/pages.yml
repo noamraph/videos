@@ -59,6 +59,11 @@ jobs:
           # Upload entire repository
           path: 'build'
 
+      # The uploaded artifact isn't always listed right away, and then deploy-pages fails with
+      # 'No artifacts named "github-pages"'. See https://github.com/actions/deploy-pages/issues/451
+      - name: Wait for the artifact to be listed
+        run: sleep 60
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
