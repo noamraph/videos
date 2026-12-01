@@ -236,8 +236,8 @@ def get_playlist_page(metadata: StrDict, items: list[StrDict]):
         thumbnail = snippet['thumbnails']['medium']
         video_id = snippet["resourceId"]["videoId"]
         duration = item['duration']
-        if duration.total_seconds() <= 181:
-            # Remove shorts
+        if duration is None or duration.total_seconds() <= 181:
+            # Remove shorts, or videos where duration is unavailable (maybe unlisted video, see another comment.)
             continue
         duration_s = f' ({format_duration(duration)})' if duration is not None else ''
         item_datas.append(ItemData(
